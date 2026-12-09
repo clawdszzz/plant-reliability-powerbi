@@ -1,0 +1,6 @@
+expression DataFolder = "D:\Kuliah\Portfolio\Plant Reliability Command Center\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3aecdc3b-0376-500e-bfb0-5372d0605245
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+

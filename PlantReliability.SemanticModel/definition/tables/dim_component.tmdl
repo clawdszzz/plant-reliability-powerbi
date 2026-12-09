@@ -1,0 +1,38 @@
+/// The four replaceable components tracked on every machine.
+table dim_component
+	lineageTag: 16a650ba-9a32-5427-b0b7-67eb357a75c6
+
+	/// Component code used in maintenance and failure records.
+	column Component
+		dataType: string
+		lineageTag: 7cd2fd05-947e-5e85-a5fa-a0f9917fd245
+		summarizeBy: none
+		sourceColumn: Component
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Component Name'
+		dataType: string
+		lineageTag: 0b53d898-6bc1-5430-a006-30fcbaea1794
+		summarizeBy: none
+		sourceColumn: Component Name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_component = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    Source = #table(
+				        type table [Component = text, #"Component Name" = text],
+				        {
+				            {"comp1", "Component 1"},
+				            {"comp2", "Component 2"},
+				            {"comp3", "Component 3"},
+				            {"comp4", "Component 4"}
+				        }
+				    )
+				in
+				    Source
+

@@ -1,0 +1,27 @@
+/// Assumed cost of one hour of unplanned downtime (USD).
+table 'Downtime Cost per Hour'
+	lineageTag: 9a3d86c9-0043-5844-a98f-e2fcb72ea789
+
+	/// Assumed cost of one hour of unplanned downtime (USD). Default 1000 when nothing is selected.
+	measure 'Downtime Cost per Hour Value' = SELECTEDVALUE ( 'Downtime Cost per Hour'[Downtime Cost per Hour], 1000 )
+		formatString: $#,0
+		lineageTag: daff728a-0109-57e7-b16d-7e5c80d5464f
+
+	column 'Downtime Cost per Hour'
+		dataType: int64
+		formatString: $#,0
+		lineageTag: e350d959-c608-517b-8081-e51334f2e62e
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Downtime Cost per Hour' = calculated
+		mode: import
+		source = GENERATESERIES ( 0, 5000, 100 )
+

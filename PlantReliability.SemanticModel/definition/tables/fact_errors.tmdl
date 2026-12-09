@@ -1,0 +1,58 @@
+/// Non-breaking machine errors.
+table fact_errors
+	lineageTag: d64446f1-1013-5aeb-9f11-2582b32eb208
+
+	column DateTime
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: fb2639f1-5b8a-55ec-a544-107793a20280
+		summarizeBy: none
+		sourceColumn: DateTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 1ede06a4-75c5-57ee-85ef-779f9727eb9e
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column machineID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1237cc26-0599-5252-8bb5-e98d0283f484
+		summarizeBy: none
+		sourceColumn: machineID
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Non-breaking error raised while the machine kept running.
+	column 'Error Type'
+		dataType: string
+		lineageTag: 5718a856-b342-5049-8cc1-6708d2049910
+		summarizeBy: none
+		sourceColumn: Error Type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_errors = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "PdM_errors.csv"), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"datetime", type datetime}, {"machineID", Int64.Type}, {"errorID", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"datetime", "DateTime"}, {"errorID", "Error Type"}}),
+				    Year2015 = Table.SelectRows(Renamed, each [DateTime] >= #datetime(2015, 1, 1, 0, 0, 0) and [DateTime] < #datetime(2016, 1, 1, 0, 0, 0)),
+				    AddDate = Table.AddColumn(Year2015, "Date", each DateTime.Date([DateTime]), type date)
+				in
+				    AddDate
+

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "machine_detail_history",
+  "position": {
+    "x": 848,
+    "y": 192,
+    "z": 14000,
+    "height": 512,
+    "width": 416,
+    "tabOrder": 14000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_maint"
+                    }
+                  },
+                  "Property": "DateTime"
+                }
+              },
+              "queryRef": "fact_maint.DateTime",
+              "nativeQueryRef": "DateTime",
+              "displayName": "Replaced at",
+              "format": "yyyy-MM-dd HH:mm"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_component"
+                    }
+                  },
+                  "Property": "Component"
+                }
+              },
+              "queryRef": "dim_component.Component",
+              "nativeQueryRef": "Component"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_maint"
+                    }
+                  },
+                  "Property": "Maintenance Type"
+                }
+              },
+              "queryRef": "fact_maint.Maintenance Type",
+              "nativeQueryRef": "Maintenance Type",
+              "displayName": "Type"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_maint"
+                  }
+                },
+                "Property": "DateTime"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Replacement history'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Corrective rows are breakdowns'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

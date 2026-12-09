@@ -1,0 +1,97 @@
+/// Hourly sensor readings for 100 machines (one row = one operating hour).
+table fact_telemetry
+	lineageTag: dd4975ca-6097-53fd-80fe-96d050ce7aa9
+
+	/// Hour of the reading (hourly average).
+	column DateTime
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: abb388cc-faac-55a0-a084-9e923d0e0793
+		summarizeBy: none
+		sourceColumn: DateTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: c1acfe05-d162-52be-86f1-7f254be28b85
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column machineID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2615c376-67b8-5508-9890-c382835e5bdd
+		summarizeBy: none
+		sourceColumn: machineID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Voltage
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: a7ca105b-5d7a-5847-9ee0-e8352f5bc4e3
+		summarizeBy: none
+		sourceColumn: Voltage
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rotation
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 14432ea3-12ca-57fb-b878-2bdc6ae54215
+		summarizeBy: none
+		sourceColumn: Rotation
+
+		annotation SummarizationSetBy = Automatic
+
+	column Pressure
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 9d6cc365-6b70-5365-9242-e4ccc6d89a0c
+		summarizeBy: none
+		sourceColumn: Pressure
+
+		annotation SummarizationSetBy = Automatic
+
+	column Vibration
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: c890b4e0-00d6-5c30-8d3a-4bec8c8552b5
+		summarizeBy: none
+		sourceColumn: Vibration
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_telemetry = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    // Telemetry is stored as one CSV per quarter in data\telemetry; combine every CSV in that folder
+				    Files = Folder.Files(DataFolder & "telemetry"),
+				    CsvFiles = Table.SelectRows(Files, each Text.Lower([Extension]) = ".csv"),
+				    Parsed = Table.AddColumn(CsvFiles, "Data", each Table.PromoteHeaders(
+				        Csv.Document([Content], [Delimiter = ",", Columns = 6, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				        [PromoteAllScalars = true])),
+				    Combined = Table.Combine(Parsed[Data]),
+				    Typed = Table.TransformColumnTypes(Combined, {{"datetime", type datetime}, {"machineID", Int64.Type}, {"volt", type number}, {"rotate", type number}, {"pressure", type number}, {"vibration", type number}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"datetime", "DateTime"}, {"volt", "Voltage"}, {"rotate", "Rotation"}, {"pressure", "Pressure"}, {"vibration", "Vibration"}}),
+				    Year2015 = Table.SelectRows(Renamed, each [DateTime] >= #datetime(2015, 1, 1, 0, 0, 0) and [DateTime] < #datetime(2016, 1, 1, 0, 0, 0)),
+				    AddDate = Table.AddColumn(Year2015, "Date", each DateTime.Date([DateTime]), type date)
+				in
+				    AddDate
+
+	annotation PBI_ResultType = Table
+

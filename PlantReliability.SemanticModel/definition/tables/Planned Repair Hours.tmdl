@@ -1,0 +1,27 @@
+/// Assumed downtime of a planned replacement (hours).
+table 'Planned Repair Hours'
+	lineageTag: 18c0cf17-fd8a-5bba-a92f-4f0611b53cd1
+
+	/// Assumed downtime of a planned replacement (hours). Default 2 when nothing is selected.
+	measure 'Planned Repair Hours Value' = SELECTEDVALUE ( 'Planned Repair Hours'[Planned Repair Hours], 2 )
+		formatString: 0
+		lineageTag: b7fa34e0-0b6c-53ff-9c15-6552b04adebc
+
+	column 'Planned Repair Hours'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7124a101-c03e-59b0-b15d-5fd6db8d4468
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Planned Repair Hours' = calculated
+		mode: import
+		source = GENERATESERIES ( 0, 24, 1 )
+

@@ -1,0 +1,27 @@
+/// Assumed share of failure events that condition-based maintenance would catch in time.
+table 'Failures Prevented'
+	lineageTag: 692165be-fabf-5c87-b795-b544949fb6f2
+
+	/// Assumed share of failure events that condition-based maintenance would catch in time. Default 0.3 when nothing is selected.
+	measure 'Failures Prevented Value' = SELECTEDVALUE ( 'Failures Prevented'[Failures Prevented], 0.3 )
+		formatString: 0%
+		lineageTag: ceafcadb-e44b-562c-a32c-db87f6870c06
+
+	column 'Failures Prevented'
+		dataType: double
+		formatString: 0%
+		lineageTag: cec6167f-bb8b-5832-a234-3cc2fc399bed
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Failures Prevented' = calculated
+		mode: import
+		source = GENERATESERIES ( 0, 1, 0.05 )
+

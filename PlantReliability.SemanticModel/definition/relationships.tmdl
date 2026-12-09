@@ -1,0 +1,52 @@
+relationship 97f08649-8c5b-5ac0-9e8b-47715571a59d
+	fromColumn: fact_telemetry.machineID
+	toColumn: dim_machine.machineID
+
+relationship ca572f30-6fe1-5ddb-bc94-bd8153db958e
+	fromColumn: fact_telemetry.Date
+	toColumn: dim_date.Date
+
+relationship 83d799e4-4a55-56e3-ab85-aa6345928c2f
+	fromColumn: fact_failures.machineID
+	toColumn: dim_machine.machineID
+
+relationship 3283ebbb-13b6-5186-b74a-bb7d1223984b
+	fromColumn: fact_failures.Date
+	toColumn: dim_date.Date
+
+relationship e9e24377-49ef-55f6-8446-41166dc80a37
+	fromColumn: fact_failures.Component
+	toColumn: dim_component.Component
+
+relationship 0d8437e6-0118-5d5e-bda3-69cfc85570ab
+	fromColumn: fact_maint.machineID
+	toColumn: dim_machine.machineID
+
+relationship 8e723f32-afb7-5e14-b442-6d421dabe44b
+	fromColumn: fact_maint.Date
+	toColumn: dim_date.Date
+
+relationship 1d0b1c1d-2074-51d0-892b-400519ed6ef7
+	fromColumn: fact_maint.Component
+	toColumn: dim_component.Component
+
+relationship 06292a7e-4455-53f8-b7c9-f2950e14cfe8
+	fromColumn: fact_errors.machineID
+	toColumn: dim_machine.machineID
+
+relationship 67115753-ad79-523f-9ad1-48a14f630344
+	fromColumn: fact_errors.Date
+	toColumn: dim_date.Date
+
+relationship c72c0f45-5501-5a53-b8f6-019080229f6d
+	fromColumn: fact_prefailure.machineID
+	toColumn: dim_machine.machineID
+
+relationship 8106c074-19c2-5b62-a21e-d80a151a2526
+	fromColumn: fact_prefailure.Date
+	toColumn: dim_date.Date
+
+relationship 56ec3b71-7133-5e42-80c4-edc756f8bfde
+	fromColumn: fact_prefailure.Component
+	toColumn: dim_component.Component
+

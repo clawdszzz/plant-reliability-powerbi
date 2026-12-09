@@ -1,0 +1,94 @@
+/// Date dimension generated in DAX and marked as the model date table.
+table dim_date
+	lineageTag: 52bf5262-fb89-5a09-b924-0f3976246243
+	dataCategory: Time
+
+	/// Calendar date (analysis window: calendar year 2015).
+	column Date
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 93e5ca5c-ca20-5a9b-a37f-bc61d222e653
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		formatString: 0
+		lineageTag: 0c09596e-1427-5e18-8552-b09adb733782
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		lineageTag: c8eb59d2-9028-5f2a-b7db-ac58dad5ea21
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Quarter]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		isHidden
+		formatString: 0
+		lineageTag: 7c272df1-a288-5914-adfb-1cc02ace42b3
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		lineageTag: d37b9c8e-7de5-51d6-b2b2-1fa90d4829a5
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: 'Month Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Week Number'
+		formatString: 0
+		lineageTag: 102b2c05-227e-51bf-b982-ccf1e1891100
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Weekday Number'
+		isHidden
+		formatString: 0
+		lineageTag: 5dcc6221-dc5c-5f02-a402-5a9299f6b664
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Weekday Number]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Weekday
+		lineageTag: ab30b21f-338c-5d21-a244-ef9518a1821d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Weekday]
+		sortByColumn: 'Weekday Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    CALENDAR ( DATE ( 2015, 1, 1 ), DATE ( 2015, 12, 31 ) ),
+				    "Year", YEAR ( [Date] ),
+				    "Quarter", "Q" & QUARTER ( [Date] ),
+				    "Month Number", MONTH ( [Date] ),
+				    "Month", FORMAT ( [Date], "mmm" ),
+				    "Week Number", WEEKNUM ( [Date], 2 ),
+				    "Weekday Number", WEEKDAY ( [Date], 2 ),
+				    "Weekday", FORMAT ( [Date], "ddd" )
+				)
+

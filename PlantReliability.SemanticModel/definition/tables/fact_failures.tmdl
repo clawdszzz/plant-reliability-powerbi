@@ -1,0 +1,72 @@
+/// Component failures (replacement after breakdown).
+table fact_failures
+	lineageTag: 32f59d37-dd26-5cb2-8807-bd99eaa109c2
+
+	/// Time the component was replaced because it failed.
+	column DateTime
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 991c8155-c7c6-5214-9c3d-37ad097de2d3
+		summarizeBy: none
+		sourceColumn: DateTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: aa713f7a-1fcf-5778-ac88-a25efd9aa128
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column machineID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 435baf7a-d813-5636-9a4f-c41b17154db8
+		summarizeBy: none
+		sourceColumn: machineID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Component
+		dataType: string
+		isHidden
+		lineageTag: ba1b1144-4593-587e-8213-77b8c45b9db6
+		summarizeBy: none
+		sourceColumn: Component
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Machine + timestamp; several components can fail in the same event.
+	column 'Failure Event Key'
+		dataType: string
+		isHidden
+		lineageTag: d0e4ae05-7153-5100-abf5-abd7615567a3
+		summarizeBy: none
+		sourceColumn: Failure Event Key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_failures = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "PdM_failures.csv"), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"datetime", type datetime}, {"machineID", Int64.Type}, {"failure", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"datetime", "DateTime"}, {"failure", "Component"}}),
+				    Year2015 = Table.SelectRows(Renamed, each [DateTime] >= #datetime(2015, 1, 1, 0, 0, 0) and [DateTime] < #datetime(2016, 1, 1, 0, 0, 0)),
+				    AddDate = Table.AddColumn(Year2015, "Date", each DateTime.Date([DateTime]), type date),
+				    AddEventKey = Table.AddColumn(AddDate, "Failure Event Key", each Text.From([machineID]) & "|" & DateTime.ToText([DateTime], [Format = "yyyy-MM-dd HH:mm", Culture = "en-US"]), type text)
+				in
+				    AddEventKey
+
+	annotation PBI_ResultType = Table
+

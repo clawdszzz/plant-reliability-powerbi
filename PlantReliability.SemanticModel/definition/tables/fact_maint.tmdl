@@ -1,0 +1,95 @@
+/// Component replacements, classified as preventive or corrective.
+table fact_maint
+	lineageTag: 1e0cc289-9f42-5e72-b789-49d1868e2e77
+
+	/// Time of the component replacement.
+	column DateTime
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 092a0e43-5ad7-5a18-9a8b-28d996b441c7
+		summarizeBy: none
+		sourceColumn: DateTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: ef189be7-0370-56d6-a74d-75cdca42f980
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column machineID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: aa7ce331-1508-5027-84fe-6e73f5cd241f
+		summarizeBy: none
+		sourceColumn: machineID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Component
+		dataType: string
+		isHidden
+		lineageTag: 799e409d-241c-5873-a526-e4f9aeae86ff
+		summarizeBy: none
+		sourceColumn: Component
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Days Since Previous Replacement'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 7db09c25-475c-5b43-99d5-16b315ebd41e
+		summarizeBy: none
+		sourceColumn: Days Since Previous Replacement
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Corrective = replacement caused by a failure; Preventive = scheduled replacement.
+	column 'Maintenance Type'
+		dataType: string
+		lineageTag: ea4e151a-90ad-57cc-a7bb-629dca05cf25
+		summarizeBy: none
+		sourceColumn: Maintenance Type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_maint = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "PdM_maint.csv"), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"datetime", type datetime}, {"machineID", Int64.Type}, {"comp", type text}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"datetime", "DateTime"}, {"comp", "Component"}}),
+				    // Days since the previous replacement of the same component on the same machine (uses the 2014 history too)
+				    Grouped = Table.Group(Renamed, {"machineID", "Component"}, {{"Rows", each
+				        let
+				            Sorted = Table.Sort(_, {{"DateTime", Order.Ascending}}),
+				            Times = Sorted[DateTime],
+				            Previous = List.Combine({{null}, List.RemoveLastN(Times, 1)})
+				        in
+				            Table.FromColumns({Times, Previous}, {"DateTime", "Previous DateTime"}), type table}}),
+				    Expanded = Table.ExpandTableColumn(Grouped, "Rows", {"DateTime", "Previous DateTime"}),
+				    AddDays = Table.AddColumn(Expanded, "Days Since Previous Replacement", each
+				        if [Previous DateTime] = null then null else Duration.TotalDays([DateTime] - [Previous DateTime]), type nullable number),
+				    // A replacement at the same time as a recorded failure is corrective; all others are scheduled (preventive)
+				    FailureKeys = Table.SelectColumns(fact_failures, {"machineID", "DateTime", "Component"}),
+				    Joined = Table.NestedJoin(AddDays, {"machineID", "DateTime", "Component"}, FailureKeys, {"machineID", "DateTime", "Component"}, "Failure", JoinKind.LeftOuter),
+				    AddType = Table.AddColumn(Joined, "Maintenance Type", each if Table.IsEmpty([Failure]) then "Preventive" else "Corrective", type text),
+				    Cleaned = Table.RemoveColumns(AddType, {"Failure", "Previous DateTime"}),
+				    Retyped = Table.TransformColumnTypes(Cleaned, {{"DateTime", type datetime}, {"machineID", Int64.Type}, {"Component", type text}}),
+				    Year2015 = Table.SelectRows(Retyped, each [DateTime] >= #datetime(2015, 1, 1, 0, 0, 0) and [DateTime] < #datetime(2016, 1, 1, 0, 0, 0)),
+				    AddDate = Table.AddColumn(Year2015, "Date", each DateTime.Date([DateTime]), type date)
+				in
+				    AddDate
+

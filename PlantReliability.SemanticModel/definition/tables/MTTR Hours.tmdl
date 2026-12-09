@@ -1,0 +1,27 @@
+/// Assumed mean time to repair after an unplanned failure (hours). The dataset has no repair durations.
+table 'MTTR Hours'
+	lineageTag: f54bcc1b-0b10-586c-aae1-8edd6645bd5b
+
+	/// Assumed mean time to repair after an unplanned failure (hours). The dataset has no repair durations. Default 8 when nothing is selected.
+	measure 'MTTR Hours Value' = SELECTEDVALUE ( 'MTTR Hours'[MTTR Hours], 8 )
+		formatString: 0
+		lineageTag: ccb1b8dd-01ac-51a0-8564-4b5a4445bcb0
+
+	column 'MTTR Hours'
+		dataType: int64
+		formatString: 0
+		lineageTag: 74d88c5d-0b2a-5168-9791-cfe45c72052b
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'MTTR Hours' = calculated
+		mode: import
+		source = GENERATESERIES ( 1, 48, 1 )
+

@@ -1,0 +1,84 @@
+/// One row per machine: model and age.
+table dim_machine
+	lineageTag: e2c2f9a3-8d3d-55a8-9791-b0f0d99a58e8
+
+	/// Source machine identifier (1-100).
+	column machineID
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e289fa66-bdf8-5603-9a56-91181f5ca5dd
+		summarizeBy: none
+		sourceColumn: machineID
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Readable machine label, e.g. M-001.
+	column Machine
+		dataType: string
+		lineageTag: 1731f111-939e-56ce-81f8-ffa08b190109
+		summarizeBy: none
+		sourceColumn: Machine
+
+		annotation SummarizationSetBy = Automatic
+
+	column Model
+		dataType: string
+		lineageTag: d602d30a-acae-5031-a495-10f801cd6adb
+		summarizeBy: none
+		sourceColumn: Model
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Age (years)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9774183c-5f89-5f43-969e-6eead5137ba8
+		summarizeBy: none
+		sourceColumn: Age (years)
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Age Group'
+		dataType: string
+		lineageTag: 10a562a8-a9f5-5286-af78-8a11da103cf7
+		summarizeBy: none
+		sourceColumn: Age Group
+		sortByColumn: 'Age Group Sort'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Age Group Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c87cec9d-531a-54f7-8602-08118d8e8e1d
+		summarizeBy: none
+		sourceColumn: Age Group Sort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_machine = m
+		mode: import
+		queryGroup: Tables
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "PdM_machines.csv"), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"machineID", Int64.Type}, {"model", type text}, {"age", Int64.Type}}),
+				    Renamed = Table.RenameColumns(Typed, {{"model", "Model"}, {"age", "Age (years)"}}),
+				    CleanModel = Table.TransformColumns(Renamed, {{"Model", each Text.Replace(_, "model", "Model "), type text}}),
+				    AddMachine = Table.AddColumn(CleanModel, "Machine", each "M-" & Text.PadStart(Text.From([machineID]), 3, "0"), type text),
+				    AddAgeGroup = Table.AddColumn(AddMachine, "Age Group", each
+				        if [#"Age (years)"] <= 5 then "0-5 yrs"
+				        else if [#"Age (years)"] <= 10 then "6-10 yrs"
+				        else if [#"Age (years)"] <= 15 then "11-15 yrs"
+				        else "16-20 yrs", type text),
+				    AddAgeSort = Table.AddColumn(AddAgeGroup, "Age Group Sort", each
+				        if [#"Age (years)"] <= 5 then 1
+				        else if [#"Age (years)"] <= 10 then 2
+				        else if [#"Age (years)"] <= 15 then 3
+				        else 4, Int64.Type)
+				in
+				    AddAgeSort
+

@@ -1,0 +1,7 @@
+# Power BI local files
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+*.abf
+
+# Personal study notes (kept local)
+PANDUAN_BELAJAR.md

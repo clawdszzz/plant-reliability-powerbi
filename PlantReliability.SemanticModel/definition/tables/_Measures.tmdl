@@ -1,0 +1,299 @@
+/// Home table for all report measures.
+table _Measures
+	lineageTag: c2399c7c-2147-567b-ae63-19dc0f24727b
+
+	/// Number of component failures (one machine stop can replace several components).
+	measure 'Component Failures' = COUNTROWS ( fact_failures )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 8e69a835-9103-55a7-a171-7747842d4457
+
+	/// Number of machine breakdowns (distinct machine + time).
+	measure 'Failure Events' = DISTINCTCOUNT ( fact_failures[Failure Event Key] )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 5fad8a5b-d59a-5b19-97e6-a3debfb9084b
+
+	/// Hours of operation; each telemetry row is one hour.
+	measure 'Operating Hours' = COUNTROWS ( fact_telemetry )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 9bc64b40-1540-5daa-b062-f54c988c0242
+
+	/// Mean time between failures per machine = operating hours / failure events.
+	measure 'MTBF (hours)' = DIVIDE ( [Operating Hours], [Failure Events] )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 7cfd2e87-d5b6-5380-a32e-b94cee81d876
+
+	/// Operating hours per component failure; filter by component for component-level MTBF.
+	measure 'Component MTBF (hours)' = DIVIDE ( [Operating Hours], [Component Failures] )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 8848045e-47ef-53c7-81b2-0953afa69035
+
+	/// Failure rate (lambda) per 1,000 operating hours.
+	measure 'Failures per 1,000 Hours' = DIVIDE ( [Failure Events], [Operating Hours] ) * 1000
+		formatString: 0.00
+		displayFolder: 1. Reliability
+		lineageTag: 2dab59e7-a393-55ee-803c-0bc3205e45e3
+
+	measure 'Machines Monitored' = DISTINCTCOUNT ( fact_telemetry[machineID] )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 115dc050-1f17-5e57-855a-5eded720da20
+
+	/// Average machine age; one value per machine on a scatter chart.
+	measure 'Machine Age (years)' = AVERAGE ( dim_machine[Age (years)] )
+		formatString: 0
+		displayFolder: 1. Reliability
+		lineageTag: faa21f41-58bb-5649-9824-7b10539e2d3c
+
+	measure 'Machines with Failures' = DISTINCTCOUNT ( fact_failures[machineID] )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 98082901-d05c-53a8-9566-e2db447aeb5a
+
+	measure 'Failure Share %' = DIVIDE ( [Component Failures], CALCULATE ( [Component Failures], ALLSELECTED ( dim_component ) ) )
+		formatString: 0.0%
+		displayFolder: 1. Reliability
+		lineageTag: 7d0c1c27-747d-5f72-a07e-a9ac62642657
+
+	/// Pareto line: share of failures covered by this component and all components with more failures.
+	measure 'Cumulative Failure Share %' =
+			VAR CurrentFailures = [Component Failures]
+			VAR Ranked =
+			    ADDCOLUMNS ( ALLSELECTED ( dim_component[Component] ), "@Failures", [Component Failures] )
+			VAR Total = SUMX ( Ranked, [@Failures] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( CurrentFailures ),
+			        DIVIDE ( SUMX ( FILTER ( Ranked, [@Failures] >= CurrentFailures ), [@Failures] ), Total )
+			    )
+		formatString: 0%
+		displayFolder: 1. Reliability
+		lineageTag: 911b8aaa-c9f1-5bc5-96ca-fa60a1ecef68
+
+	measure 'Failures Previous Month' = CALCULATE ( [Component Failures], DATEADD ( dim_date[Date], -1, MONTH ) )
+		formatString: #,0
+		displayFolder: 1. Reliability
+		lineageTag: 926f72ab-c934-5675-908f-0ce6d933c562
+
+	measure 'Failures MoM %' =
+			VAR PreviousMonth = [Failures Previous Month]
+			RETURN
+			    IF ( NOT ISBLANK ( PreviousMonth ), DIVIDE ( [Component Failures] - PreviousMonth, PreviousMonth ) )
+		formatString: +0%;-0%;0%
+		displayFolder: 1. Reliability
+		lineageTag: 2e565894-7ba9-5dde-89b3-0059d57ef361
+
+	/// Unplanned downtime = failure events x assumed MTTR.
+	measure 'Downtime Hours' = [Failure Events] * [MTTR Hours Value]
+		formatString: #,0
+		displayFolder: 2. Cost & Availability
+		lineageTag: a54397f0-44bf-50e7-8036-ccb7589b7352
+
+	/// Inherent availability = MTBF / (MTBF + MTTR).
+	measure 'Availability %' = DIVIDE ( [MTBF (hours)], [MTBF (hours)] + [MTTR Hours Value] )
+		formatString: 0.0%
+		displayFolder: 2. Cost & Availability
+		lineageTag: 253ce93e-6905-544a-85aa-d10efffdcf1e
+
+	measure 'Downtime Cost (USD)' = [Downtime Hours] * [Downtime Cost per Hour Value]
+		formatString: $#,0
+		displayFolder: 2. Cost & Availability
+		lineageTag: 1d5c2331-d1de-59b0-8aea-5bf1eb42663d
+
+	measure 'Failures Avoided' = [Failure Events] * [Failures Prevented Value]
+		formatString: #,0
+		displayFolder: 2. Cost & Availability
+		lineageTag: 8afdd454-4ab4-5242-b491-4521c4bacb0b
+
+	/// Avoided failures turned into planned replacements: each saves (MTTR - planned repair time) hours of downtime.
+	measure 'Potential Savings (USD)' =
+			VAR HoursSavedPerEvent = MAX ( [MTTR Hours Value] - [Planned Repair Hours Value], 0 )
+			RETURN
+			    [Failures Avoided] * HoursSavedPerEvent * [Downtime Cost per Hour Value]
+		formatString: $#,0
+		displayFolder: 2. Cost & Availability
+		lineageTag: 922fa85b-da63-5db0-9cef-4340989c393e
+
+	measure 'Downtime Cost with Early Warning (USD)' = [Downtime Cost (USD)] - [Potential Savings (USD)]
+		formatString: $#,0
+		displayFolder: 2. Cost & Availability
+		lineageTag: 70c7f558-3166-5d1c-ba8e-424eb74c8ddf
+
+	measure 'Maintenance Actions' = COUNTROWS ( fact_maint )
+		formatString: #,0
+		displayFolder: 3. Maintenance
+		lineageTag: 4aeeae85-423a-5554-bec3-5c73f3e00236
+
+	measure 'Preventive Actions' = CALCULATE ( [Maintenance Actions], fact_maint[Maintenance Type] = "Preventive" )
+		formatString: #,0
+		displayFolder: 3. Maintenance
+		lineageTag: dda0adf8-d244-5d56-bbe4-1ec045fe036a
+
+	measure 'Corrective Actions' = CALCULATE ( [Maintenance Actions], fact_maint[Maintenance Type] = "Corrective" )
+		formatString: #,0
+		displayFolder: 3. Maintenance
+		lineageTag: eacbbc5c-905e-5acc-bda3-3cfdafacff5d
+
+	measure 'Preventive Share %' = DIVIDE ( [Preventive Actions], [Maintenance Actions] )
+		formatString: 0.0%
+		displayFolder: 3. Maintenance
+		lineageTag: f7b59cee-6b2e-5577-a5ab-d1d5e4ce9918
+
+	/// Average days since the previous replacement of the same component on the same machine.
+	measure 'Avg Days Between Replacements' = AVERAGE ( fact_maint[Days Since Previous Replacement] )
+		formatString: 0.0
+		displayFolder: 3. Maintenance
+		lineageTag: 13e6bc56-8d10-5a96-805a-8c340fb1f120
+
+	measure Errors = COUNTROWS ( fact_errors )
+		formatString: #,0
+		displayFolder: 3. Maintenance
+		lineageTag: 2258d115-56b3-56d0-8b4c-e46d6bcda595
+
+	measure 'Errors per Machine' = DIVIDE ( [Errors], [Machines Monitored] )
+		formatString: 0.0
+		displayFolder: 3. Maintenance
+		lineageTag: 97b6d869-13f4-58a1-874c-c43d15d289c9
+
+	measure 'Avg Voltage' = AVERAGE ( fact_telemetry[Voltage] )
+		formatString: 0.0
+		displayFolder: 4. Telemetry
+		lineageTag: d6d03a67-a0ab-5ceb-a406-b5b5c48093fb
+
+	measure 'Avg Rotation' = AVERAGE ( fact_telemetry[Rotation] )
+		formatString: 0.0
+		displayFolder: 4. Telemetry
+		lineageTag: 70e29322-5350-5c04-af32-2345e1dd089c
+
+	measure 'Avg Pressure' = AVERAGE ( fact_telemetry[Pressure] )
+		formatString: 0.0
+		displayFolder: 4. Telemetry
+		lineageTag: a2f4ce35-9235-51d1-a84b-cf39044138e3
+
+	measure 'Avg Vibration' = AVERAGE ( fact_telemetry[Vibration] )
+		formatString: 0.0
+		displayFolder: 4. Telemetry
+		lineageTag: b5f7926e-a774-5e73-adb3-04bead1ac1fb
+
+	/// Average voltage before failure compared with the average of the same machines over the year.
+	measure 'Voltage Deviation %' =
+			VAR PreFailure = AVERAGE ( fact_prefailure[Voltage] )
+			VAR Baseline = [Avg Voltage]
+			RETURN
+			    IF ( NOT ISBLANK ( PreFailure ), DIVIDE ( PreFailure, Baseline ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 78a9902e-4828-5bf7-bc04-cddf62150433
+
+	/// Average rotation before failure compared with the average of the same machines over the year.
+	measure 'Rotation Deviation %' =
+			VAR PreFailure = AVERAGE ( fact_prefailure[Rotation] )
+			VAR Baseline = [Avg Rotation]
+			RETURN
+			    IF ( NOT ISBLANK ( PreFailure ), DIVIDE ( PreFailure, Baseline ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 78d04b0b-abc2-5027-8b0b-f109e9edf8a9
+
+	/// Average pressure before failure compared with the average of the same machines over the year.
+	measure 'Pressure Deviation %' =
+			VAR PreFailure = AVERAGE ( fact_prefailure[Pressure] )
+			VAR Baseline = [Avg Pressure]
+			RETURN
+			    IF ( NOT ISBLANK ( PreFailure ), DIVIDE ( PreFailure, Baseline ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 0145cbc3-fdcc-5a96-aa27-f36e796f2808
+
+	/// Average vibration before failure compared with the average of the same machines over the year.
+	measure 'Vibration Deviation %' =
+			VAR PreFailure = AVERAGE ( fact_prefailure[Vibration] )
+			VAR Baseline = [Avg Vibration]
+			RETURN
+			    IF ( NOT ISBLANK ( PreFailure ), DIVIDE ( PreFailure, Baseline ) - 1 )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 8c11447c-7d04-5e2e-bac2-1660dbe2fb76
+
+	/// Largest absolute deviation across the four sensors.
+	measure 'Peak Sensor Deviation %' =
+			IF (
+			    ISBLANK ( [Voltage Deviation %] ),
+			    BLANK (),
+			    MAXX (
+			        {
+			            ABS ( [Voltage Deviation %] ),
+			            ABS ( [Rotation Deviation %] ),
+			            ABS ( [Pressure Deviation %] ),
+			            ABS ( [Vibration Deviation %] )
+			        },
+			        [Value]
+			    )
+			)
+		formatString: 0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 21fa861d-e7c4-5abc-8bc9-d9fdc7956bab
+
+	/// Sensor that moves furthest from normal before this type of failure.
+	measure 'Signature Sensor' =
+			VAR Deviations =
+			    {
+			        ( "Voltage", ABS ( [Voltage Deviation %] ) ),
+			        ( "Rotation", ABS ( [Rotation Deviation %] ) ),
+			        ( "Pressure", ABS ( [Pressure Deviation %] ) ),
+			        ( "Vibration", ABS ( [Vibration Deviation %] ) )
+			    }
+			RETURN
+			    IF ( ISBLANK ( [Voltage Deviation %] ), BLANK (), MAXX ( TOPN ( 1, Deviations, [Value2], DESC ), [Value1] ) )
+		displayFolder: 5. Early Warning
+		lineageTag: ef4f80b3-082c-54e2-9c9c-c4dc429013af
+
+	/// Signed deviation of the signature sensor.
+	measure 'Signature Deviation %' =
+			VAR Sensor = [Signature Sensor]
+			RETURN
+			    SWITCH (
+			        Sensor,
+			        "Voltage", [Voltage Deviation %],
+			        "Rotation", [Rotation Deviation %],
+			        "Pressure", [Pressure Deviation %],
+			        "Vibration", [Vibration Deviation %]
+			    )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 5. Early Warning
+		lineageTag: 2ceea7f2-6032-5359-bdeb-a452dab625a9
+
+	measure 'Selected Machine Label' =
+			VAR SelectedMachine = SELECTEDVALUE ( dim_machine[Machine] )
+			RETURN
+			    IF (
+			        ISBLANK ( SelectedMachine ),
+			        "All machines - right-click a machine on any page and choose Drill through > Machine Detail",
+			        SelectedMachine & "   |   " & SELECTEDVALUE ( dim_machine[Model] ) & "   |   "
+			            & SELECTEDVALUE ( dim_machine[Age (years)] ) & " years old"
+			    )
+		displayFolder: 6. Labels
+		lineageTag: 6b962d2c-89f5-5be4-9323-a453e59ff87a
+
+	measure 'Last Failure' = MAX ( fact_failures[DateTime] )
+		formatString: yyyy-mm-dd
+		displayFolder: 6. Labels
+		lineageTag: 93b3a7e1-babc-549a-8e8a-0c06133c2e72
+
+	column Value
+		isHidden
+		lineageTag: 99202ecf-bea4-5807-b568-48e661820b13
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = { 1 }
+
